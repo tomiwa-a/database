@@ -42,7 +42,7 @@ func TestNewKVStore(t *testing.T) {
 	})
 
 	t.Run("Custom Config", func(t *testing.T) {
-		config := Config{history: 10, index: true, defaultValue: "default", ttl: 3600}
+		config := Config{History: 10, Index: true, Ttl: 3600}
 		store := NewKVStore(config)
 
 		if store == nil {
@@ -55,7 +55,7 @@ func TestNewKVStore(t *testing.T) {
 
 func TestKVStoreInsert(t *testing.T) {
 	t.Run("Basic Insert", func(t *testing.T) {
-		config := Config{history: 5}
+		config := Config{History: 5}
 		store := NewKVStore(config)
 
 		err := store.insert("name", "jack")
@@ -63,30 +63,30 @@ func TestKVStoreInsert(t *testing.T) {
 		assertEqual(t, store.get("name"), "jack", "Value after basic insert")
 	})
 
-	t.Run("Insert with history 0", func(t *testing.T) {
-		config := Config{history: 0}
+	t.Run("Insert with History 0", func(t *testing.T) {
+		config := Config{History: 0}
 		store := NewKVStore(config)
 
 		store.insert("key", "value1")
 		store.insert("key", "value2")
 		store.insert("key", "value3")
-		assertEqual(t, store.get("key"), "value3", "Only last value should be kept with history 0")
-		assertEqual(t, len(store.values["key"]), 1, "History length should be 1 with history 0")
+		assertEqual(t, store.get("key"), "value3", "Only last value should be kept with History 0")
+		assertEqual(t, len(store.values["key"]), 1, "History length should be 1 with History 0")
 	})
 
-	t.Run("Insert with history 1", func(t *testing.T) {
-		config := Config{history: 1}
+	t.Run("Insert with History 1", func(t *testing.T) {
+		config := Config{History: 1}
 		store := NewKVStore(config)
 
 		store.insert("key", "value1")
 		store.insert("key", "value2")
 		store.insert("key", "value3")
-		assertEqual(t, store.get("key"), "value3", "Only last value should be kept with history 1")
-		assertEqual(t, len(store.values["key"]), 1, "History length should be 1 with history 1")
+		assertEqual(t, store.get("key"), "value3", "Only last value should be kept with History 1")
+		assertEqual(t, len(store.values["key"]), 1, "History length should be 1 with History 1")
 	})
 
-	t.Run("Insert with history N (e.g., 3)", func(t *testing.T) {
-		config := Config{history: 3}
+	t.Run("Insert with History N (e.g., 3)", func(t *testing.T) {
+		config := Config{History: 3}
 		store := NewKVStore(config)
 
 		store.insert("key", "v1")
@@ -95,8 +95,8 @@ func TestKVStoreInsert(t *testing.T) {
 		assertEqual(t, store.get("key"), "v3", "Latest value after 3 inserts")
 		assertEqual(t, len(store.values["key"]), 3, "History length should be 3")
 
-		store.insert("key", "v4") // Exceeds history
-		assertEqual(t, store.get("key"), "v4", "Latest value after exceeding history")
+		store.insert("key", "v4") // Exceeds History
+		assertEqual(t, store.get("key"), "v4", "Latest value after exceeding History")
 		assertEqual(t, len(store.values["key"]), 3, "History length should still be 3")
 		assertEqual(t, store.values["key"][0], "v2", "Oldest value should be removed")
 		assertEqual(t, store.values["key"][1], "v3", "Middle value should remain")
@@ -104,7 +104,7 @@ func TestKVStoreInsert(t *testing.T) {
 	})
 
 	t.Run("Insert multiple keys", func(t *testing.T) {
-		config := Config{history: 2}
+		config := Config{History: 2}
 		store := NewKVStore(config)
 
 		store.insert("key1", "val1_1")
@@ -113,15 +113,15 @@ func TestKVStoreInsert(t *testing.T) {
 
 		assertEqual(t, store.get("key1"), "val1_2", "Key1 latest value")
 		assertEqual(t, store.get("key2"), "val2_1", "Key2 latest value")
-		assertEqual(t, len(store.values["key1"]), 2, "Key1 history length")
-		assertEqual(t, len(store.values["key2"]), 1, "Key2 history length")
+		assertEqual(t, len(store.values["key1"]), 2, "Key1 History length")
+		assertEqual(t, len(store.values["key2"]), 1, "Key2 History length")
 	})
 }
 
 func TestKVStoreGet(t *testing.T) {
 	// Existing subtest
 	t.Run("Basic Insert and Get", func(t *testing.T) {
-		config := Config{history: 5}
+		config := Config{History: 5}
 		store := NewKVStore(config)
 
 		err := store.insert("name", "jack")
@@ -132,25 +132,25 @@ func TestKVStoreGet(t *testing.T) {
 	})
 
 	t.Run("Get non-existent key", func(t *testing.T) {
-		config := Config{history: 5}
+		config := Config{History: 5}
 		store := NewKVStore(config)
 
 		actual := store.get("nonexistent")
 		assertEqual(t, actual, nil, "Getting non-existent key should return nil")
 	})
 
-	t.Run("Get key with empty history (after rollback)", func(t *testing.T) {
-		config := Config{history: 1}
+	t.Run("Get key with empty History (after rollback)", func(t *testing.T) {
+		config := Config{History: 1}
 		store := NewKVStore(config)
 		store.insert("key", "value1")
 		store.rollback("key")
-		assertEqual(t, store.get("key"), nil, "Get should return nil after rollback makes history empty")
+		assertEqual(t, store.get("key"), nil, "Get should return nil after rollback makes History empty")
 	})
 }
 
 func TestKVStoreRollback(t *testing.T) {
 	t.Run("Basic Rollback", func(t *testing.T) {
-		config := Config{history: 5}
+		config := Config{History: 5}
 		store := NewKVStore(config)
 
 		store.insert("key", "v1")
@@ -169,7 +169,7 @@ func TestKVStoreRollback(t *testing.T) {
 	})
 
 	t.Run("Rollback until empty", func(t *testing.T) {
-		config := Config{history: 5}
+		config := Config{History: 5}
 		store := NewKVStore(config)
 
 		store.insert("key", "v1")
@@ -184,7 +184,7 @@ func TestKVStoreRollback(t *testing.T) {
 	})
 
 	t.Run("Rollback non-existent key", func(t *testing.T) {
-		config := Config{history: 5}
+		config := Config{History: 5}
 		store := NewKVStore(config)
 
 		actual := store.rollback("nonexistent")
@@ -192,24 +192,24 @@ func TestKVStoreRollback(t *testing.T) {
 		// No error expected, as per current implementation
 	})
 
-	t.Run("Rollback with history 0", func(t *testing.T) {
-		config := Config{history: 0}
+	t.Run("Rollback with History 0", func(t *testing.T) {
+		config := Config{History: 0}
 		store := NewKVStore(config)
 
 		store.insert("key", "v1")
 		store.insert("key", "v2") // Only v2 is kept
 
 		actual := store.rollback("key")
-		assertEqual(t, actual, nil, "Rollback with history 0 should return nil")
-		assertEqual(t, store.get("key"), nil, "Get should return nil after rollback with history 0")
+		assertEqual(t, actual, nil, "Rollback with History 0 should return nil")
+		assertEqual(t, store.get("key"), nil, "Get should return nil after rollback with History 0")
 		_, ok := store.values["key"]
-		assertEqual(t, ok, false, "Key should be removed from map after rollback with history 0")
+		assertEqual(t, ok, false, "Key should be removed from map after rollback with History 0")
 	})
 }
 
 func TestKVStoreRemove(t *testing.T) {
 	t.Run("Basic Remove ", func(t *testing.T) {
-		config := Config{history: 5}
+		config := Config{History: 5}
 		store := NewKVStore(config)
 
 		store.insert("key", "value1")
@@ -222,7 +222,7 @@ func TestKVStoreRemove(t *testing.T) {
 	})
 
 	t.Run("Remove non-existent key", func(t *testing.T) {
-		config := Config{history: 5}
+		config := Config{History: 5}
 		store := NewKVStore(config)
 
 		store.remove("nonexistent") // Should do nothing
